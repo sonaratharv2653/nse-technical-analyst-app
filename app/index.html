@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070d18">
+<title>NSE Technical Analyst — Any stock, one full report</title>
+<meta name="description" content="Type any NSE ticker and get a complete swing-trading technical analysis report from NSE Bhavcopy EOD data. Download the HTML report in one click.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070d18'/%3E%3Cpath d='M6 22l6-7 5 4 9-11' fill='none' stroke='%2322c55e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="appbar">
+  <div class="wrap bar">
+    <div class="logo"><span class="dot"></span> NSE Technical Analyst</div>
+    <div class="bar-right">
+      <span class="tag">NSE Bhavcopy EOD data · all NSE equity stocks</span>
+      <nav class="topnav" aria-label="Main navigation">
+        <a href="./index.html" class="active" aria-current="page">Single-stock report</a>
+        <a href="./screener.html">Screener</a>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Any NSE stock. One full technical report.</h1>
+    <p>Enter a ticker to build a complete swing-trading report: indicators, five charts, multi-timeframe trend, demand and supply zones, chart and candlestick patterns, a trade plan with stop loss and targets, market context, a rating out of 10, and a data-quality checklist. Then download the same report as one self-contained HTML file.</p>
+    <form id="searchForm" class="search" autocomplete="off">
+      <div class="field">
+        <input id="ticker" name="symbol" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" autocomplete="off" placeholder="Enter NSE ticker — e.g. RELIANCE, TCS, DIACABS" aria-label="NSE ticker symbol" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+        <div id="suggest" class="suggest" role="listbox" hidden></div>
+      </div>
+      <button id="analyzeBtn" class="btn primary" type="submit">Analyze</button>
+    </form>
+    <div class="examples" id="examples">
+      Try:
+      <button type="button" data-sym="DIACABS">DIACABS</button>
+      <button type="button" data-sym="RATNAVEER">RATNAVEER</button>
+      <button type="button" data-sym="RELIANCE">RELIANCE</button>
+      <button type="button" data-sym="TCS">TCS</button>
+      <button type="button" data-sym="ASIANENE">ASIANENE</button>
+    </div>
+    <p class="hint">All NSE equity symbols from the official NSE equity list are included. Data is end-of-day from the connected NSE Bhavcopy MCP, not live intraday. Analysis runs in your browser.</p>
+  </section>
+
+  <section id="progress" class="progress card" hidden aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <div>
+      <strong id="progressTitle">Building the report…</strong>
+      <div id="progressDetail" class="muted">Connecting to the NSE Bhavcopy MCP</div>
+      <div id="progressHint" class="muted">This takes about 10–30 seconds. Keep this tab open.</div>
+    </div>
+  </section>
+
+  <section id="error" class="error card" hidden role="alert">
+    <strong id="errorTitle">Could not build the report</strong>
+    <p id="errorMsg"></p>
+    <div id="errorCandidates" class="examples" hidden></div>
+    <div class="actions">
+      <button id="retryBtn" class="btn primary" type="button">Try again</button>
+    </div>
+  </section>
+
+  <section id="empty" class="empty">
+    <h2>What the report includes</h2>
+    <div class="feature-grid">
+      <div class="feature"><b>Verdict first</b><span>Buy now, wait, hold or avoid — with the exact trigger levels.</span></div>
+      <div class="feature"><b>16-indicator dashboard</b><span>EMA stack, RSI, MACD, ADX, ATR, Bollinger, Stoch RSI, Supertrend, OBV and volume.</span></div>
+      <div class="feature"><b>Five charts</b><span>Price with EMAs and zones, RSI, MACD, volume, and an estimated volume profile.</span></div>
+      <div class="feature"><b>Zones and levels</b><span>Demand and supply zones, support and resistance with the evidence for each.</span></div>
+      <div class="feature"><b>Trade plan</b><span>Entry, stop loss, targets, risk-reward, position sizing and management rules.</span></div>
+      <div class="feature"><b>Context and rating</b><span>Relative strength versus Nifty 50, Nifty 500 and sector, market breadth, and a weighted rating.</span></div>
+      <div class="feature"><b>Transparent data</b><span>A 13-point validation checklist and every missing dataset disclosed.</span></div>
+      <div class="feature"><b>One-click download</b><span>The complete report as one offline HTML file named TICKER_technical_analysis_DATE.html.</span></div>
+    </div>
+  </section>
+
+  <section id="result" hidden>
+    <div class="toolbar card">
+      <div class="toolbar-text">
+        <strong id="reportTitle"></strong>
+        <div id="reportMeta" class="muted"></div>
+      </div>
+      <div class="actions">
+        <a id="openTab" class="btn ghost" href="#" target="_blank" rel="noopener">Open in new tab</a>
+        <button id="downloadBtn" class="btn primary" type="button" disabled>Download HTML report</button>
+      </div>
+    </div>
+    <iframe id="reportFrame" class="report-frame" title="Technical analysis report" sandbox="allow-scripts allow-same-origin allow-popups allow-downloads"></iframe>
+  </section>
+
+  <section id="loadingFrame" class="frame-loading" hidden>
+    <div class="spinner" aria-hidden="true"></div>
+    <div>Preparing the report…</div>
+  </section>
+</main>
+
+<footer class="appfoot">
+  <div class="wrap">
+    <p><strong>Data:</strong> NSE Bhavcopy MCP (mcp.nseindia.in). End-of-day only. <strong>Not investment advice.</strong> For education and research only. Technical analysis does not guarantee future results; consult a SEBI-registered adviser before investing.</p>
+  </div>
+</footer>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
