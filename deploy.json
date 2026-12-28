@@ -1,0 +1,25 @@
+{
+  "entrypoint": "worker.js",
+  "compatibilityDate": "2026-12-25",
+  "compatibilityFlags": ["global_fetch_strictly_public"],
+  "modules": [
+    { "name": "worker.js", "type": "esm", "path": "worker.js" },
+    { "name": "server/engine.js", "type": "esm", "path": "server/engine.js" },
+    { "name": "server/mcp.js", "type": "esm", "path": "server/mcp.js" },
+    { "name": "app/lib/scoring.js", "type": "esm", "path": "app/lib/scoring.js" },
+    { "name": "app/lib/analysis.js", "type": "esm", "path": "app/lib/analysis.js" },
+    { "name": "app/lib/indicators.js", "type": "esm", "path": "app/lib/indicators.js" },
+    { "name": "app/lib/format.js", "type": "esm", "path": "app/lib/format.js" },
+    { "name": "app/lib/zones.js", "type": "esm", "path": "app/lib/zones.js" },
+    { "name": "app/lib/patterns.js", "type": "esm", "path": "app/lib/patterns.js" },
+    { "name": "app/lib/plan.js", "type": "esm", "path": "app/lib/plan.js" },
+    { "name": "app/lib/narrative.js", "type": "esm", "path": "app/lib/narrative.js" },
+    { "name": "app/lib/context.js", "type": "esm", "path": "app/lib/context.js" },
+    { "name": "app/lib/datainfo.js", "type": "esm", "path": "app/lib/datainfo.js" },
+    { "name": "app/lib/dashboard.js", "type": "esm", "path": "app/lib/dashboard.js" },
+    { "name": "app/lib/commentary.js", "type": "esm", "path": "app/lib/commentary.js" },
+    { "name": "app/data/symbols.js", "type": "esm", "path": "app/data/symbols.js" }
+  ],
+  "assetsDirectory": "dist",
+  "spa": false
+}
