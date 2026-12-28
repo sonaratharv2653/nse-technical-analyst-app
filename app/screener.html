@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070d18">
+<title>NSE Technical Strength Screener — Rank NSE stocks</title>
+<meta name="description" content="Rank NSE stocks by a transparent technical strength score, separate from the entry decision. Uses NSE Bhavcopy EOD data. Filter, sort, export CSV and open the full technical report.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070d18'/%3E%3Cpath d='M6 22l6-7 5 4 9-11' fill='none' stroke='%2322c55e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./screener.css">
+</head>
+<body>
+<header class="appbar">
+  <div class="wrap bar">
+    <div class="logo"><span class="dot"></span> NSE Technical Strength Screener <span class="version-tag">V2</span></div>
+    <nav class="topnav" aria-label="Main navigation">
+      <a href="./screener.html" class="active" aria-current="page">Screener</a>
+      <a href="./index.html">Single-stock report</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="screener-head">
+    <div>
+      <h1>Which NSE stocks are technically strongest?</h1>
+      <p>Rank the full NSE equity list with a server-side scan that keeps progress and the last good dataset. The scan runs at a steady, rate-safe pace while this page is open, so the full list takes about 20–30 minutes; progress is saved after each batch, and opening this page resumes it automatically. This host has no scheduler, so a scan does not run on its own while the page is closed. Technical strength stays separate from the trade decision. Data is end-of-day NSE Bhavcopy, not live intraday data. A browser scan stays available as a fallback for custom watchlists.</p>
+    </div>
+    <div class="head-actions">
+      <button id="refreshBtn" class="btn primary" type="button" data-action="refresh" title="Start a background scan of the full NSE equity list on the server">Refresh Full NSE Scan</button>
+      <div id="topStatus" class="pill" aria-live="polite">No saved scan yet</div>
+    </div>
+  </section>
+
+  <section id="banner" class="banner" hidden role="status" aria-live="polite"></section>
+
+  <section id="progressCard" class="progress card screener-progress" hidden aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <div class="progress-body">
+      <div class="progress-top"><strong id="progressTitle">Scanning the universe…</strong><span id="progressCount" class="mono"></span></div>
+      <div class="progress-track" id="progressTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progressBar" class="progress-fill"></div></div>
+      <div id="progressDetail" class="muted small">Connecting to the NSE Bhavcopy MCP</div>
+    </div>
+    <button id="cancelServerScan" class="btn ghost small-btn" type="button" data-action="cancel-server-scan" hidden>Cancel scan</button>
+  </section>
+
+  <section class="notice scope-notice">
+    <strong>Full NSE scan, stored on the server.</strong>
+    <b>Refresh Full NSE Scan</b> starts a server-side job for the bundled official NSE equity list (2,663 symbols). It processes small batches on the server, keeps progress in a database, and replaces the saved last good dataset only after a complete, validated scan. This host has no scheduler, so a scan moves only while the screener page is open or while something calls <span class="mono">/api/scan/status</span>. Closing the page pauses the scan between batches; opening the page resumes it automatically from the last saved batch. An external monitor that calls <span class="mono">/api/scan/status</span> once a minute can keep it moving with no page open. A failed or cancelled scan never replaces the last good dataset. The <b>browser scan fallback</b> in Ranked stocks still runs the starter sample or a custom watchlist of up to 30 symbols in this browser. NIFTY 50 / 100 / 200 / 500 and sectoral-index filters remain unavailable because the MCP has no constituent list; they are not guessed. Sector labels come from bundled symbol metadata, not an exchange feed.
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Screener sections">
+    <button type="button" class="tab" role="tab" data-tab="overview" id="tabBtn-overview">Market overview</button>
+    <button type="button" class="tab" role="tab" data-tab="rankings" id="tabBtn-rankings">Ranked stocks</button>
+    <button type="button" class="tab" role="tab" data-tab="sectors" id="tabBtn-sectors">Sector strength</button>
+    <button type="button" class="tab" role="tab" data-tab="status" id="tabBtn-status">Refresh &amp; data status</button>
+  </nav>
+
+  <section id="tab-overview" class="tab-panel" role="tabpanel" aria-labelledby="tabBtn-overview">
+    <div id="overviewContent"></div>
+  </section>
+
+  <section id="tab-rankings" class="tab-panel" role="tabpanel" aria-labelledby="tabBtn-rankings" hidden>
+    <div class="panel controls-panel">
+      <div class="dataset-bar">
+        <div class="dataset-info"><span class="k">Showing</span><strong id="datasetSourceLabel">No dataset loaded</strong></div>
+        <button id="switchDataset" class="btn ghost small-btn" type="button" hidden>Load server dataset</button>
+      </div>
+      <div class="fallback-panel">
+        <div class="fallback-head">
+          <div><h3>Browser scan fallback</h3><div class="muted small">Runs in this browser for the starter sample or a custom watchlist of up to 30 symbols. It does not replace the server dataset, and it pauses while a full NSE server scan is running.</div></div>
+        </div>
+        <div class="universe-row">
+          <div class="control">
+            <label for="universeMode">Browser scan universe</label>
+            <select id="universeMode">
+              <option value="starter">Starter sample · 20 stocks (not an index)</option>
+              <option value="custom">Custom watchlist · up to 30 symbols</option>
+            </select>
+          </div>
+          <div id="customUniverse" class="control grow" hidden>
+            <label for="universeInput">Symbols, separated by commas or new lines</label>
+            <textarea id="universeInput" rows="2" spellcheck="false" autocapitalize="characters" placeholder="RELIANCE, TCS, INFY, HDFCBANK"></textarea>
+          </div>
+          <div class="control control-action">
+            <label>&nbsp;</label>
+            <button id="runBrowserScan" class="btn ghost" type="button" data-action="run-browser-scan">Run browser scan</button>
+          </div>
+        </div>
+      </div>
+      <div class="filter-grid">
+        <div class="control">
+          <label for="fSearch">Search symbol or company</label>
+          <input id="fSearch" type="search" placeholder="e.g. RELIANCE or Bank" autocomplete="off">
+        </div>
+        <div class="control">
+          <label for="fSector">Sector / industry</label>
+          <select id="fSector"><option value="">All sectors</option></select>
+        </div>
+        <div class="control">
+          <label for="fStrength">Strength category</label>
+          <select id="fStrength">
+            <option value="">All strength bands</option>
+            <option value="Very Strong">Very Strong (8.5–10)</option>
+            <option value="Strong">Strong (7.5–8.49)</option>
+            <option value="Improving / Moderately Strong">Improving / Moderately Strong (6.5–7.49)</option>
+            <option value="Neutral / Mixed">Neutral / Mixed (5.0–6.49)</option>
+            <option value="Weak">Weak (below 5.0)</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="fMinScore">Minimum strength score</label>
+          <input id="fMinScore" type="number" min="0" max="10" step="0.1" placeholder="0" inputmode="decimal">
+        </div>
+        <div class="control">
+          <label for="fTrend">Trend alignment</label>
+          <select id="fTrend">
+            <option value="">All alignments</option>
+            <option value="strong-bull">Strong bullish alignment</option>
+            <option value="bull">Bullish alignment</option>
+            <option value="mixed">Mixed</option>
+            <option value="bear">Bearish alignment</option>
+            <option value="strong-bear">Strong bearish alignment</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="fDecision">Setup decision</label>
+          <select id="fDecision">
+            <option value="">All decisions</option>
+            <option value="TRADE CANDIDATE">Trade candidate</option>
+            <option value="WAIT">Wait</option>
+            <option value="HOLD / TRAIL">Hold / trail (existing holder only)</option>
+            <option value="NO TRADE">No trade</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="fTurnover">Min 20-day avg turnover</label>
+          <select id="fTurnover">
+            <option value="">Any liquidity</option>
+            <option value="1">₹1 crore or more</option>
+            <option value="5">₹5 crore or more</option>
+            <option value="10">₹10 crore or more</option>
+            <option value="25">₹25 crore or more</option>
+            <option value="50">₹50 crore or more</option>
+          </select>
+        </div>
+        <div class="control control-action">
+          <label>&nbsp;</label>
+          <button id="clearFilters" class="btn ghost" type="button" data-action="clear-filters">Clear filters</button>
+        </div>
+      </div>
+      <p class="footnote">Index filters are unavailable because the MCP sends no constituent list. Turnover is approximate: 20-session average of close × volume. Relative strength (RS) is the stock return minus the Nifty 500 return in percentage points; positive means outperformance. Server rows show the stored ranking and plan summary; use <b>Open live full report</b> in the stock detail to build a fresh full report.</p>
+    </div>
+
+    <div class="panel table-panel">
+      <div class="table-toolbar">
+        <div>
+          <strong id="resultCount">No scan results yet</strong>
+          <div class="muted small">Rank is fixed by the ranking rules. Sorting changes the display order only. Scroll the table sideways for all columns. Click a row to open the stock detail.</div>
+        </div>
+        <button id="exportCsv" class="btn ghost" type="button" disabled>Export CSV</button>
+      </div>
+      <div id="tableWrap" class="table-wrap"></div>
+      <div id="pager" class="pager" hidden>
+        <div class="pager-size">
+          <label for="pageSize">Rows per page</label>
+          <select id="pageSize"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option></select>
+        </div>
+        <div class="pager-nav">
+          <button id="prevPage" class="btn ghost small-btn" type="button">← Previous</button>
+          <span id="pageInfo" class="muted small"></span>
+          <button id="nextPage" class="btn ghost small-btn" type="button">Next →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-sectors" class="tab-panel" role="tabpanel" aria-labelledby="tabBtn-sectors" hidden>
+    <div id="sectorContent"></div>
+  </section>
+
+  <section id="tab-status" class="tab-panel" role="tabpanel" aria-labelledby="tabBtn-status" hidden>
+    <div id="statusContent"></div>
+  </section>
+</main>
+
+<footer class="appfoot">
+  <div class="wrap">
+    <p><strong>Data:</strong> NSE Bhavcopy MCP (mcp.nseindia.in). End-of-day only. <strong>Not investment advice.</strong> For education and research only. Technical analysis and scores do not guarantee future results. Consult a SEBI-registered adviser before investing.</p>
+  </div>
+</footer>
+
+<div id="detailModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <div class="modal-title">
+        <h2 id="detailTitle">Stock detail</h2>
+        <div id="detailSub" class="muted small"></div>
+      </div>
+      <div class="modal-actions">
+        <button id="detailDownload" class="btn primary" type="button" hidden>Download HTML report</button>
+        <a id="detailOpen" class="btn ghost" href="#" target="_blank" rel="noopener">Open live full report</a>
+        <button id="detailClose" class="btn ghost" type="button">Close</button>
+      </div>
+    </div>
+    <div id="detailBody" class="modal-body"></div>
+  </div>
+</div>
+
+<script type="module" src="./screener.js"></script>
+</body>
+</html>
